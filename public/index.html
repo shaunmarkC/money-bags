@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Money Bags</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">$</span> Money Bags</div>
+    <nav id="tabs">
+      <button data-tab="town" class="on">Town</button>
+      <button data-tab="hall">Town Hall</button>
+      <button data-tab="wall">Wall Street</button>
+      <button data-tab="reports">Reports</button>
+      <button data-tab="security">Security</button>
+      <button data-tab="org">Org chart</button>
+      <button data-tab="decisions">Decisions</button>
+    </nav>
+    <div class="status">
+      <span id="clock" class="clock">Day 0</span>
+      <span id="mode" class="badge mock">MOCK</span>
+      <span id="posture" class="posture green" title="Cybersecurity posture"></span>
+      <button id="simToggle" class="ghost">Pause sim</button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <aside id="drawer" class="drawer hidden" aria-live="polite">
+    <button class="close" data-close>&times;</button>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <footer class="bottom" id="bottom"></footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

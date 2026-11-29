@@ -1,0 +1,386 @@
+{
+  "mode": "mock",
+  "timezone": "Africa/Johannesburg",
+  "budget": {
+    "monthlyTotalUsd": 300,
+    "byCategory": {
+      "models": 120,
+      "ads": 150,
+      "tools": 30
+    },
+    "byBusiness": {
+      "ads-studio": 120,
+      "digital-kdp": 90,
+      "affiliate": 60,
+      "wall-street": 5,
+      "shared": 25
+    }
+  },
+  "approvals": {
+    "required": [
+      "spend",
+      "publish",
+      "client_email",
+      "live_order",
+      "promote_leaderboard"
+    ],
+    "free": [
+      "research",
+      "draft",
+      "backtest",
+      "internal_note",
+      "paper_order",
+      "support_reply"
+    ],
+    "expireAfterSimDays": 2,
+    "note": "support_reply = buyer and client replies from approved templates (free). Refunds, anything off-template and every client email still need Shaun. Pending approvals expire after expireAfterSimDays."
+  },
+  "schedule": {
+    "nightlyRerank": "23:30",
+    "weeklyPromotion": {
+      "day": "Sunday",
+      "time": "20:00"
+    }
+  },
+  "models": {
+    "mayor": "claude-opus-5-5",
+    "planner": "claude-sonnet-5-5",
+    "worker": "claude-haiku-5-5",
+    "note": "Mayor and money decisions on the strongest model, managers on the mid model, bulk work on the cheapest. Mock mode: no model is called until a key is in the vault."
+  },
+  "trading": {
+    "execution": "paper",
+    "holdoutMonths": 18,
+    "paper": {
+      "startingEquity": 10000,
+      "riskPerTradePct": 1,
+      "maxStrategies": 4,
+      "dailyLossLimitPct": 2,
+      "maxDrawdownKillPct": 10,
+      "minSlices": 2
+    },
+    "evolution": {
+      "generations": 6,
+      "populationPerFamily": 10,
+      "survivorsPerFamily": 3,
+      "minOosTrades": 30,
+      "correlationCap": 0.7,
+      "seed": 42
+    },
+    "risk": {
+      "defaultLevel": 3,
+      "levels": [
+        {
+          "level": 1,
+          "label": "Very safe",
+          "leverage": 0.25
+        },
+        {
+          "level": 2,
+          "label": "Safe",
+          "leverage": 0.5
+        },
+        {
+          "level": 3,
+          "label": "Steady",
+          "leverage": 1
+        },
+        {
+          "level": 4,
+          "label": "Moderate",
+          "leverage": 1.5
+        },
+        {
+          "level": 5,
+          "label": "Bold",
+          "leverage": 2
+        },
+        {
+          "level": 6,
+          "label": "Aggressive",
+          "leverage": 3
+        },
+        {
+          "level": 7,
+          "label": "Very aggressive",
+          "leverage": 4
+        },
+        {
+          "level": 8,
+          "label": "Reckless",
+          "leverage": 6
+        }
+      ],
+      "note": "Leverage multiplies each strategy's position size. Each desk splits its capital across its live strategies, never more than 25% in one. Level 3 (Steady) is unlevered.",
+      "liveCapLevel": 4
+    },
+    "desks": [
+      {
+        "id": "equities",
+        "name": "Equities & Indices desk (parked)",
+        "short": "Equities (parked)",
+        "color": "#4a7bd0",
+        "markets": [
+          "SPY",
+          "QQQ"
+        ],
+        "costs": {
+          "commissionPerTradePct": 0,
+          "slippagePct": 0.00015,
+          "financingPctPerDay": 0.00018,
+          "minFeeZar": 0,
+          "note": "Estimates for a spread-only index CFD: spread+slippage 1.5bp each side, overnight financing about 6.5% a year on the position. Check against the broker you pick."
+        },
+        "blockedFilters": [],
+        "liveRoute": "No account connected. Recommended for R10k: an FSCA-regulated CFD broker with fractional index CFDs and no minimum commission (check IG South Africa or similar). Topstep/ProjectX later, see the prop firm plan.",
+        "instrument": "Index CFDs (US500, US Tech 100) on a spread-only broker, fractional size",
+        "minPositionZar": 300,
+        "sizeStepZar": 50,
+        "parked": true,
+        "parkedNote": "Parked by Shaun for the next few months: still researched and paper-tested, lowest priority, no money allocated."
+      },
+      {
+        "id": "fx-commodities",
+        "kind": "scalp",
+        "name": "Forex & Gold desk (5-minute)",
+        "short": "FX & Gold",
+        "color": "#c9a227",
+        "markets": [
+          "XAUUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDJPY",
+          "AUDUSD"
+        ],
+        "timeframe": "5m",
+        "focus": true,
+        "costs": {
+          "spreadMult": 1.0,
+          "minSpreadPips": 0,
+          "commUsdPerLotSide": 3.5,
+          "slipPips": 0.2,
+          "note": "Spread = the real Dukascopy bid/ask spread of each 5-minute bar (it widens at news and rollover). Commission $3.50 per lot per side (raw-spread account, about $7 round turn). 0.2 pip slippage on every stop, time and end-of-day exit. Intraday only: flat by 22:55 SAST, so no overnight swap."
+        },
+        "riskModel": "perTrade",
+        "riskLevels": [
+          {
+            "level": 1,
+            "label": "Very safe",
+            "riskPct": 0.25
+          },
+          {
+            "level": 2,
+            "label": "Safe",
+            "riskPct": 0.5
+          },
+          {
+            "level": 3,
+            "label": "Steady",
+            "riskPct": 1
+          },
+          {
+            "level": 4,
+            "label": "Moderate",
+            "riskPct": 1.5
+          },
+          {
+            "level": 5,
+            "label": "Bold",
+            "riskPct": 2
+          },
+          {
+            "level": 6,
+            "label": "Aggressive",
+            "riskPct": 3
+          },
+          {
+            "level": 7,
+            "label": "Very aggressive",
+            "riskPct": 4
+          },
+          {
+            "level": 8,
+            "label": "Reckless",
+            "riskPct": 5
+          }
+        ],
+        "defaultLevel": 5,
+        "limits": {
+          "dailyLossLimitPct": 6,
+          "maxDrawdownKillPct": 25,
+          "maxOpenTrades": 3,
+          "maxLeverage": 100,
+          "note": "High-risk desk, by Shaun's choice. Still hard-capped: stop trading for the day at -6%, kill the desk at -25% from the peak, at most 3 trades open, never more than 1:100 exposure."
+        },
+        "lot": {
+          "step": 0.01,
+          "note": "0.01 lot = 1,000 units of a currency pair (about R18,000 of EUR/USD exposure) or 1 oz of gold. Each trade is sized so a stop-out loses the level's risk %, rounded DOWN to 0.01 lots. If even 0.01 lot would risk more than 1.5x the target, the trade is skipped."
+        },
+        "evolution": {
+          "generations": 10,
+          "basePop": 12,
+          "survivors": 3,
+          "minOosTrades": 80,
+          "correlationCap": 0.6,
+          "maxPerSymbol": 2,
+          "seed": 42
+        },
+        "liveRoute": "Recommended: FP Markets (FSCA FSP 50926), Raw account on cTrader. cTrader's Open API lets the bot trade from any computer. Backup: Exness (FSCA FSP 51024) with a ZAR account on MT5. No account connected yet.",
+        "instrument": "Spot FX and gold CFDs, 0.01 lot steps, raw spread + commission",
+        "minPositionZar": 0,
+        "sizeStepZar": 0
+      }
+    ],
+    "account": {
+      "currency": "ZAR",
+      "startingEquity": 10000,
+      "real": true,
+      "allocation": {
+        "equities": 0,
+        "fx-commodities": 1
+      },
+      "note": "One real R10,000 account, paper traded first. Focus: Forex & Gold, 5-minute, high risk (Shaun, 29 Nov 2026). Equities are parked: still tested on paper, no money allocated."
+    },
+    "goLive": {
+      "minPaperDays": 60,
+      "minPaperTrades": 20,
+      "maxTrackingGapPct": 3,
+      "maxLevel": 3,
+      "note": "Paper must pass all of these before the first real rand goes in. Shaun approves the switch.",
+      "maxLevelByDesk": {
+        "fx-commodities": 5
+      }
+    },
+    "propFirm": {
+      "status": "planned",
+      "phases": [
+        {
+          "phase": "P0",
+          "when": "Now",
+          "what": "Paper trade the R10k account with real sizing and costs. Track every rule a prop firm would apply (daily loss, max drawdown, consistency)."
+        },
+        {
+          "phase": "P1",
+          "when": "After 60+ paper days pass the go-live gates",
+          "what": "Go live on the R10k account at level 3 or lower. Same rules."
+        },
+        {
+          "phase": "P2",
+          "when": "After 3 live months inside the rules",
+          "what": "Buy one small prop evaluation per desk (futures for equities, FX/CFD firm for the FX desk). Fees come from trading profit, not the R10k."
+        },
+        {
+          "phase": "P3",
+          "when": "After a funded account pays out",
+          "what": "Run the funded accounts from your own machine (rule: bots only where the firm allows them), scale to more accounts one at a time."
+        }
+      ],
+      "rules": {
+        "dailyLossPct": 2,
+        "maxDrawdownPct": 6,
+        "consistencyMaxDayShare": 0.3
+      },
+      "note": "Prop firms change rules and bot policies often. Check the current terms before buying an evaluation."
+    },
+    "broker": {
+      "pick": "FP Markets (South Africa)",
+      "why": [
+        "FSCA-authorised (FSP 50926), rated best for automated trading",
+        "Raw account: spreads from 0.0 pips plus about $7 round-turn commission per lot, which is what our cost model assumes",
+        "cTrader Open API: the bot can trade from any machine (no Windows-only MetaTrader needed); MT5 also available",
+        "No minimum deposit, 0.01 lot sizing works on R10k, gold and all four FX majors"
+      ],
+      "backup": "Exness (FSCA FSP 51024): ZAR base account, $10 minimum, MT5. Use it if a ZAR account matters more than cTrader.",
+      "checkFirst": "Confirm on the broker site before opening: current FSCA status, raw-account commission, gold commission, leverage offered to SA retail clients, and that algorithmic trading is allowed.",
+      "keyName": "MB_KEY_BROKER"
+    }
+  },
+  "businesses": [
+    {
+      "id": "ads-studio",
+      "plot": 1,
+      "name": "Ads Studio",
+      "tagline": "AI ad creatives and campaign management for Shopify brands",
+      "niche": "Shopify brands in beauty and home",
+      "color": "#e8833a",
+      "revenueChannels": [
+        "stripe-retainers"
+      ],
+      "departments": [
+        "research",
+        "scripts",
+        "creative",
+        "ads",
+        "sales",
+        "analytics",
+        "compliance"
+      ]
+    },
+    {
+      "id": "digital-kdp",
+      "plot": 2,
+      "name": "Digital & KDP",
+      "tagline": "Colouring books, planners and templates on KDP, Etsy and Gumroad",
+      "niche": "Adult colouring books (cozy, cottagecore) and printable planners",
+      "color": "#8f6ad8",
+      "revenueChannels": [
+        "kdp",
+        "etsy",
+        "gumroad"
+      ],
+      "departments": [
+        "research",
+        "creative",
+        "scripts",
+        "social",
+        "email",
+        "ads",
+        "analytics",
+        "compliance"
+      ]
+    },
+    {
+      "id": "affiliate",
+      "plot": 3,
+      "name": "Affiliate Network",
+      "tagline": "Faceless reviews and comparisons on Pinterest, Shorts, newsletter and sites",
+      "niche": "Home office and desk setup gear",
+      "color": "#3aa57a",
+      "revenueChannels": [
+        "amazon-associates",
+        "impact"
+      ],
+      "departments": [
+        "research",
+        "scripts",
+        "creative",
+        "social",
+        "email",
+        "analytics",
+        "compliance"
+      ]
+    },
+    {
+      "id": "plot-4",
+      "plot": 4,
+      "name": "Empty plot",
+      "tagline": "Reserved: agentic dropshipping",
+      "empty": true,
+      "color": "#9aa0a6"
+    },
+    {
+      "id": "plot-5",
+      "plot": 5,
+      "name": "Empty plot",
+      "tagline": "Reserved: micro-SaaS / app builder",
+      "empty": true,
+      "color": "#9aa0a6"
+    }
+  ],
+  "currency": {
+    "display": "ZAR",
+    "symbol": "R",
+    "usdzar": 18.0,
+    "note": "Assumed USD/ZAR rate for display and sizing. Update it, or wire a live rate later. APIs bill in USD, so budgets stay in USD internally."
+  }
+}

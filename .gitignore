@@ -1,0 +1,11 @@
+# never commit keys or local runtime state
+secrets.local.json
+*.secret.json
+.env
+.env.*
+state/
+node_modules/
+*.log
+*.zip
+.DS_Store
+Thumbs.db

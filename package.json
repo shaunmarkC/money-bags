@@ -1,0 +1,13 @@
+{
+  "name": "money-bags",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI agent world: Wall Street trading lab, three AI businesses, shared departments, command center. Mock mode, no keys.",
+  "scripts": {
+    "start": "node server.js",
+    "lab": "node scripts/run-lab.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
