@@ -81,7 +81,7 @@ export function createCyberTeam({ config, store, vault, rootDir, now = () => new
 
   /** Health Monitor: stuck work, loss limits, drawdowns. */
   function healthMonitor(s) {
-    for (const wo of s.workOrders.filter((w) => w.status === 'in_progress')) {
+    for (const wo of s.workOrders.filter((w) => w.status === 'in_progress' && w.live !== 'thinking')) {
       if (s.clock.tick - wo.startedTick > wo.ticksNeeded * 3) incident(s, { severity: 'low', agent: 'Health Monitor', key: `stuck-${wo.id}`, title: `Work order looks stuck: ${wo.title}`, detail: `Assigned to ${wo.assignee}` });
     }
     for (const [deskId, d] of Object.entries(s.desksLive || {})) {

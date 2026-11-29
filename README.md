@@ -13,7 +13,7 @@ An AI agent city: a Mayor and staff in Town Hall, shared departments with their 
 
 ## Run it
 
-Needs Node 22 or newer. No `npm install`; there are no dependencies.
+Needs Node 22 or newer. Run `npm install` once after cloning (and after a pull that changes `package.json`); the only dependency is Anthropic's official Claude SDK.
 
 ```bash
 npm start            # starts the town on http://127.0.0.1:4321
@@ -77,9 +77,17 @@ Shaun
 
 Agents never see a key. Every action goes through the **tool gateway** (`src/security/gateway.js`), which checks, in order: the agent's tool allowlist, kill switches, tainted input (web content with prompt-injection phrases can't drive a post, send or spend), outgoing secrets, budget caps, then the approval rules (spend, publish, client email, live orders and leaderboard promotion wait for you). Only then does it run the call; in live mode the vault lends the key for that one call. Every call is audited with secrets redacted. The cybersecurity team watches the audit log, spend, drawdowns and every output; it can pause, stop or suspend an agent, but only you can resume or kill.
 
-## Going live later (not done yet, needs you)
+## Going live, one step at a time
 
-1. Put keys in environment variables (never paste them in a chat) `MB_KEY_<SERVICE>` (for example `MB_KEY_ANTHROPIC`) or in `secrets.local.json` (git-ignored; `chmod 600` it). Services are listed in `src/security/vault.js`.
-2. Write the live adapter for each tool (`live:<tool>` in the gateway's adapters). None are wired yet on purpose.
-3. Switch `"mode": "mock"` to `"live"` in `config/world.json` one business at a time.
-4. Trading: the pick is **FP Markets, Raw account on cTrader** (backup Exness). Open it yourself, put the API key in `MB_KEY_BROKER`, check the real commission and gold spreads against `trading.desks[].costs`, and pass every go-live gate on paper first. Live orders always need your approval. Prop firm accounts come later (see `trading.propFirm`).
+**Step 1: real Claude brains (ready now).** Only two jobs think for real: R&D research (Claude with web search, up to 8 a day, Forex & Gold first) and the Mayor's evening brief (up to 2 a day). They spend money on the API but never post, email, spend on ads or trade. Everything else stays mock.
+
+1. Get an API key at console.anthropic.com (Settings → API keys) and add a little credit. Also set a monthly spend limit there as a second safety net.
+2. Put the key in `secrets.local.json` in the app folder: `{ "anthropic": "sk-ant-..." }`. Or set the environment variable `MB_KEY_ANTHROPIC`. Never paste a key in a chat.
+3. Restart with `npm start`. Town Hall → Next steps board shows "Claude key connected" and today's real spend.
+4. Caps (in `config/world.json` → `live`): $1.50 a day and $30 a month of real spend, checked by the gateway before every call. Simulated mock spend never counts against them. To switch real calls off, remove `"brain.think"` from `live.tools` or set a job's `"on"` to `false`.
+
+The town clock runs fast (a town day is about 3 minutes), so the daily quotas are per real calendar day: once they are used, the rest of the day's R&D and briefs are mock again.
+
+**Step 2: demo trading.** Open a free FP Markets cTrader demo account and add its Open API keys as `MB_KEY_BROKER`. The live broker adapter gets built against the demo account. Real money stays off until a strategy passes every go-live gate and you press the button.
+
+**Step 3: business accounts, one at a time.** Each service key (Meta Ads, Etsy, Stripe...) gets its own live adapter. Every outward action (spend, publish, client email) still waits for your approval.

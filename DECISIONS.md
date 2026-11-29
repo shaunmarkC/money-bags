@@ -54,5 +54,10 @@ Shaun said "do everything that would require my decisions as you recommend". The
 | 48 | Agent view | Click an agent: big avatar, job, production and usage on the left; their screen and current task on the right | Your ask | `public/app.js` |
 | 49 | Storage | **No Supabase yet**: a local JSON store is enough while it runs on one machine. Revisit when it runs 24/7 on a server or several machines | Less to set up and secure | `src/core/store.js` |
 | 50 | Code home | GitHub repo `shaunmarkC/money-bags`, main branch. Keys, `state/` and logs are gitignored | So you can pull updates with GitHub Desktop | `.gitignore` |
+| 51 | Going live, step 1 | **Only R&D research and the Mayor's brief use real Claude calls**, once your key is in. Everything else stays mock | They spend no money outside the API and post nothing publicly | `config/world.json` → `live` |
+| 52 | Live spend caps | **$1.50 a day, $30 a month** of real API spend, checked before every call; per-job quotas (R&D 8/day, Mayor 2/day) per real calendar day; mock spend never counts | The town clock is fast, so caps must follow real days, not town days | `src/security/gateway.js` |
+| 53 | Models | R&D on Claude Sonnet 5.5 with web search (up to 3 searches each); the Mayor on Claude Opus 5.5. Both ask the API to hand a declined request to a fallback model | Research is high volume, the brief is the one thing you read every day | `config/world.json` → `live.brains` |
+| 54 | SDK | The app now uses Anthropic's official SDK (`npm install` once). Tests never make real calls | Official retries and error types instead of hand-rolled HTTP | `package.json` |
+| 55 | Trading step 2 | **cTrader demo account first**, the real R10k account only after a strategy passes every gate | Real fills and spreads without real money | Next steps board |
 
 Everything marked **mock** in the UI (revenue, agent outputs, ad spend) is simulated so you can see the world working. Nothing is connected to a real account, card or key.

@@ -59,7 +59,7 @@ export function stateView(world) {
     approvals: s.approvals.filter((a) => a.status === 'pending').slice(-40).reverse().map(({ call, ...a }) => a),
     incidents: s.incidents.slice(-40).reverse(),
     suspended: s.suspended,
-    reports: s.reports.slice(-80).reverse().map((r) => ({ id: r.id, type: r.type, day: r.day, at: r.at, title: r.title, from: r.from, fromRole: r.fromRole, summary: r.summary })),
+    reports: s.reports.slice(-80).reverse().map((r) => ({ id: r.id, type: r.type, day: r.day, at: r.at, title: r.title, from: r.from, fromRole: r.fromRole, summary: r.summary, narrative: r.narrative, live: r.live })),
     brain: s.brain.notes.slice(-40).reverse(),
     audit: s.audit.slice(-50).reverse(),
     vault: vault.status().map(({ id, label, usedBy, connected, lastUsed }) => ({ id, label, usedBy, connected, lastUsed })),
@@ -153,7 +153,7 @@ export function boardsView(world) {
     return { ...slimAgent(a, st, !!s.disabled?.[a.id]), building: buildingOfAgent(a), suspended: !!s.suspended[a.id], usage: usageOf(s, a), growth: growthOf(world, a, s) };
   });
   const totals = agents.reduce((t, a) => ({ tasks: t.tasks + a.usage.tasks, toolCalls: t.toolCalls + a.usage.toolCalls, tokens: t.tokens + a.usage.tokens, spendUsd: t.spendUsd + a.usage.spendUsd, denied: t.denied + a.usage.denied }), { tasks: 0, toolCalls: 0, tokens: 0, spendUsd: 0, denied: 0 });
-  return redact({ roadmap: roadmap(world), agents, totals: { ...totals, spendUsd: +totals.spendUsd.toFixed(2), count: agents.length, on: agents.filter((a) => !a.off).length, working: agents.filter((a) => a.working).length, suspended: agents.filter((a) => a.suspended).length }, currency: world.config.currency, mode: world.config.mode });
+  return redact({ roadmap: roadmap(world), brains: world.brains?.status() ?? null, agents, totals: { ...totals, spendUsd: +totals.spendUsd.toFixed(2), count: agents.length, on: agents.filter((a) => !a.off).length, working: agents.filter((a) => a.working).length, suspended: agents.filter((a) => a.suspended).length }, currency: world.config.currency, mode: world.config.mode });
 }
 
 /** Evolution lab: what the pod is testing now, what has been tested, what died and why, and who built each one. */

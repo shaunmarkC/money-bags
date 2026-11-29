@@ -5,7 +5,8 @@
 //   3. tainted input (web content that scored as prompt injection) cannot drive an outward action
 //   4. budget caps (per business and per category, monthly)
 //   5. approval rules: spend, publish, client email, live orders and leaderboard promotion wait for Shaun
-//   6. execute: mock adapter in mock mode; in live mode the vault lends the key for this one call
+//   6. execute: mock adapter in mock mode; in live mode (whole town, or one tool listed in config.live.tools)
+//      the vault lends the key for this one call. Live model calls also have a daily cap in real dollars.
 // Every call, allowed or not, is written to the audit log with secrets redacted.
 
 import { effective } from '../command/killswitch.js';
@@ -20,6 +21,7 @@ export const TOOLS = {
   'social.search': { approval: null, outward: false, service: null, costUsd: 0 },
   'brain.read': { approval: null, outward: false, service: null, costUsd: 0 },
   'brain.write': { approval: null, outward: false, service: null, costUsd: 0 },
+  'brain.think': { approval: null, outward: false, service: 'anthropic', category: 'models' }, // a real Claude call when live
   'draft.create': { approval: null, outward: false, service: 'anthropic', costUsd: 0.02, category: 'models' },
   'image.generate': { approval: null, outward: false, service: 'image_gen', costUsd: 0.04, category: 'tools' },
   'video.generate': { approval: null, outward: false, service: 'image_gen', costUsd: 0.25, category: 'tools' },
@@ -55,6 +57,11 @@ export const TOOLS = {
 };
 
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+/** Is this tool running for real? The whole town in live mode, or just the tools Shaun listed. */
+export const isLiveTool = (config, tool) => config.mode === 'live' || (config.live?.tools || []).includes(tool);
+/** Long model answers stay in the work order; the audit log keeps a short copy. */
+const auditView = (r) => (r && typeof r.text === 'string' && r.text.length > 400 ? { ...r, text: `${r.text.slice(0, 400)}…`, sources: undefined } : r);
 /** Which budget pot a call spends from. Desk work belongs to Wall Street; anything without an owner is shared. */
 export const budgetKey = (call) => call.business || (call.desk ? 'wall-street' : 'shared');
 
@@ -77,7 +84,7 @@ export function createGateway({ config, store, vault, agents, adapters = {}, now
     return { biz: m.byBusiness[business] || 0, cat: m.byCategory[category] || 0, total: m.total || 0 };
   }
 
-  function recordSpend(business, category, usd) {
+  function recordSpend(business, category, usd, live = false) {
     if (!usd) return;
     store.update((s) => {
       const k = monthKey(now());
@@ -85,7 +92,7 @@ export function createGateway({ config, store, vault, agents, adapters = {}, now
       m.byBusiness[business] = (m.byBusiness[business] || 0) + usd;
       m.byCategory[category] = (m.byCategory[category] || 0) + usd;
       m.total += usd;
-      s.ledger.push({ id: uid('led'), t: now().toISOString(), simDay: s.clock?.day, business, kind: 'cost', channel: category, amountUsd: +usd.toFixed(4), mock: config.mode === 'mock' });
+      s.ledger.push({ id: uid('led'), t: now().toISOString(), simDay: s.clock?.day, business, kind: 'cost', channel: category, amountUsd: +usd.toFixed(4), mock: !live });
       s.spendToday ||= {};
       s.spendToday[business] = (s.spendToday[business] || 0) + usd;
     });
@@ -97,22 +104,32 @@ export function createGateway({ config, store, vault, agents, adapters = {}, now
   }
 
   async function execute(call, spec) {
-    const usd = call.args?.amountUsd ?? spec.costUsd ?? 0;
+    let usd = call.args?.amountUsd ?? spec.costUsd ?? 0;
     let result;
-    if (config.mode === 'mock' || !spec.service) {
+    const live = isLiveTool(config, call.tool) && !!spec.service;
+    if (!live) {
       result = adapters[call.tool] ? await adapters[call.tool](call.args, call) : { ok: true, mock: true, note: `${call.tool} simulated` };
     } else {
       // Live mode: the key exists only inside this callback; it is never returned or logged.
-      const live = adapters[`live:${call.tool}`];
-      if (!live) throw new Error(`Live adapter for ${call.tool} is not wired yet`);
-      result = await vault.borrow(spec.service, (key) => live(call.args, key));
+      const liveFn = adapters[`live:${call.tool}`];
+      if (!liveFn) return deny(call, `Live adapter for ${call.tool} is not wired yet`, 'not_wired');
+      if (!vault.has(spec.service)) return deny(call, `No ${spec.service} key in the vault yet`, 'no_key');
+      try {
+        result = await vault.borrow(spec.service, (key) => liveFn(call.args, key));
+      } catch (err) {
+        const e = audit({ agent: call.agent, tool: call.tool, business: call.business, desk: call.desk, outcome: 'error', code: 'live_error', reason: String(err?.message || err).slice(0, 200) });
+        return { status: 'error', code: 'live_error', reason: e.reason, auditId: e.id };
+      }
+      // live model calls report what they really cost; that replaces the estimate
+      if (typeof result?.costUsd === 'number') usd = result.costUsd;
+      store.update((s) => { const k = dayKey(now()); s.liveSpend ||= {}; s.liveSpend[k] = +(((s.liveSpend[k] || 0) + usd).toFixed(5)); });
     }
     if (looksSecret(JSON.stringify(result ?? ''))) {
       audit({ agent: call.agent, tool: call.tool, outcome: 'blocked', code: 'secret_in_output', reason: 'Tool output contained something secret-shaped; withheld from the agent' });
       return { status: 'blocked', code: 'secret_in_output' };
     }
-    recordSpend(budgetKey(call), spec.category || 'tools', usd);
-    const e = audit({ agent: call.agent, tool: call.tool, business: call.business, desk: call.desk, outcome: 'ok', costUsd: usd, args: call.args, result });
+    recordSpend(budgetKey(call), spec.category || 'tools', usd, live);
+    const e = audit({ agent: call.agent, tool: call.tool, business: call.business, desk: call.desk, outcome: 'ok', costUsd: usd, live, args: call.args, result: auditView(result) });
     return { status: 'ok', result: redact(result), auditId: e.id };
   }
 
@@ -137,7 +154,16 @@ export function createGateway({ config, store, vault, agents, adapters = {}, now
     if (spec.outward && looksSecret(JSON.stringify(call.args ?? ''))) return deny(call, 'Outgoing content contains something secret-shaped', 'secret_in_args');
 
     const usd = call.args?.amountUsd ?? spec.costUsd ?? 0;
-    if (usd > 0) {
+    const liveCall = isLiveTool(config, call.tool) && !!spec.service;
+    if (usd > 0 && liveCall) {
+      // real money on real calls: checked against real spend only (simulated mock spend never blocks it)
+      const dailyCap = config.live?.dailyCapUsd, monthCap = config.live?.monthlyCapUsd;
+      const live = s.liveSpend || {};
+      const today = live[dayKey(now())] || 0;
+      const month = Object.entries(live).filter(([k]) => k.startsWith(monthKey(now()))).reduce((a, [, v]) => a + v, 0);
+      if (dailyCap != null && today + usd > dailyCap) return deny(call, `Today's live API cap of $${dailyCap} would be exceeded ($${today.toFixed(2)} spent)`, 'daily_cap');
+      if (monthCap != null && month + usd > monthCap) return deny(call, `This month's live API cap of $${monthCap} would be exceeded ($${month.toFixed(2)} spent)`, 'budget');
+    } else if (usd > 0) {
       // budget owner: the business, else Wall Street for desk work, else the shared pot (R&D, cyber, finance...)
       const biz = budgetKey(call);
       const cap = config.budget.byBusiness[biz];

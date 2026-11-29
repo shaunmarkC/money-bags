@@ -17,6 +17,8 @@ import { hasData } from '../trading/scalp/data5m.js';
 import { effective } from '../command/killswitch.js';
 import { projectCombined } from '../trading/risk.js';
 import { uid } from './store.js';
+import { think } from '../brains/claude.js';
+import { createBrains } from '../brains/jobs.js';
 
 const PAGES = [
   ['https://example-trends.test/cozy-colouring', 'Cozy colouring books are up 34% in search this month. Mushroom and cafe themes lead.'],
@@ -43,14 +45,18 @@ export function initialState(config) {
   };
 }
 
+/** Real adapters. Each one only runs when its tool is listed in config.live.tools and its key is in the vault. */
+const liveAdapters = { 'live:brain.think': (args, key) => think(args, key) };
+
 export function createWorld({ rootDir, config, stateDir = path.join(rootDir, 'state'), fresh = false, log = () => {}, research = false }) {
   mkdirSync(stateDir, { recursive: true });
   const store = createStore(stateDir, initialState(config));
   if (fresh) store.reset(initialState(config));
   const vault = createVault(rootDir);
   const agents = buildOrg(config);
-  const gateway = createGateway({ config, store, vault, agents, adapters: mockAdapters() });
+  const gateway = createGateway({ config, store, vault, agents, adapters: { ...mockAdapters(), ...liveAdapters } });
   const cyber = createCyberTeam({ config, store, vault, rootDir });
+  const brains = createBrains({ config, store, gateway, vault, cyber });
 
   // trading desks: cached lab results (re-run with `npm run lab` or the Re-run button).
   // The Forex & Gold desk researches continuously in a worker thread: one round, a pause, the next round.
@@ -112,10 +118,10 @@ export function createWorld({ rootDir, config, stateDir = path.join(rootDir, 'st
     labTimer.unref?.();
   }
 
-  const sim = createSim({ config, store, gateway, cyber, agents, desks: () => desks, backup: (day) => store.backup(day), labInfo: () => ({ live: labLive, memory }) });
+  const sim = createSim({ config, store, gateway, cyber, brains, agents, desks: () => desks, backup: (day) => store.backup(day), labInfo: () => ({ live: labLive, memory }) });
 
   return {
-    config, store, vault, agents, gateway, cyber, sim,
+    config, store, vault, agents, gateway, cyber, sim, brains,
     desks: () => desks,
     runLab,
     startRound,

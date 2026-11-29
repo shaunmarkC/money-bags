@@ -30,7 +30,7 @@ export const buildingOf = (a) => (a.dept === 'business' ? a.business : a.dept ==
 const isMonday = (day) => day % 7 === 1;
 const isSunday = (day) => day % 7 === 0;
 
-export function createSim({ config, store, gateway, cyber, agents, desks, backup = () => {}, labInfo = null }) {
+export function createSim({ config, store, gateway, cyber, brains = null, agents, desks, backup = () => {}, labInfo = null }) {
   const rng = rngFrom((store.get().clock?.tick || 0) + 1234);
   const byId = new Map(agents.map((a) => [a.id, a]));
   const workers = agents.filter((a) => !a.manager);
@@ -190,6 +190,8 @@ export function createSim({ config, store, gateway, cyber, agents, desks, backup
           }
         }
       }
+      if (wo.progress >= wo.ticksNeeded && wo.rnd && !wo.live && brains?.wants('rnd')) startResearch(s, wo);
+      if (wo.live === 'thinking') { A(s, wo.assignee).activity = `Researching for real (Claude + web search): ${wo.title}`; continue; }
       if (wo.progress >= wo.ticksNeeded) {
         wo.status = 'review';
         wo.history.push({ at: s.clock.label, what: `${byId.get(wo.assignee).name} finished; sent to ${byId.get(wo.manager)?.name} for review` });
@@ -198,6 +200,27 @@ export function createSim({ config, store, gateway, cyber, agents, desks, backup
         Object.assign(A(s, wo.assignee), { status: 'idle', woId: null });
       }
     }
+  }
+
+  // ---------- real thinking (Claude API), step 1 of going live ----------
+  // The call runs in the background; the work order waits until the answer is back, then goes to review as usual.
+  function startResearch(s, wo) {
+    wo.live = 'thinking';
+    screen(s, wo.assignee, 'Researching for real: Claude with web search…');
+    const done = (fn) => store.update((st) => { const w = st.workOrders.find((x) => x.id === wo.id); if (w) fn(st, w); });
+    brains.research(wo).then((r) => done((st, w) => {
+      if (r.ok) {
+        w.live = 'done';
+        w.resultText = `${r.text.replace(/\s*\n+\s*/g, ' · ')} (live: ${r.model}, $${r.costUsd.toFixed(3)})`;
+        w.sources = r.sources;
+        if (r.tainted) w.tainted = true;
+        screen(st, w.assignee, `Real finding written ($${r.costUsd.toFixed(3)}).${r.tainted ? ' ⚠ Injection Watch tainted it.' : ''}`);
+      } else {
+        w.live = 'failed';
+        w.resultText = `${w.resultText} (live call skipped: ${r.reason})`;
+        screen(st, w.assignee, `Live call didn't work (${r.reason}); filed the mock finding instead.`);
+      }
+    })).catch((e) => done((st, w) => { w.live = 'failed'; screen(st, w.assignee, `Live call failed: ${String(e?.message || e).slice(0, 120)}`); }));
   }
 
   // ---------- manager review, compliance, approval ----------
@@ -217,7 +240,7 @@ export function createSim({ config, store, gateway, cyber, agents, desks, backup
       }
       wo.history.push({ at: s.clock.label, what: `${mgr.name} approved it (proof checklist passed)` });
       screen(s, mgr.id, `Reviewed "${wo.title}" from ${byId.get(wo.assignee).name}: proof checklist passed`);
-      if (wo.rnd) s.brain.notes.push({ id: uid('note'), kind: 'rnd', dept: wo.serves, at: s.clock.label, by: byId.get(wo.assignee).name, text: wo.resultText, ice: wo.ice, status: wo.serves === 'wall-street' ? 'testing' : 'new' });
+      if (wo.rnd) s.brain.notes.push({ id: uid('note'), kind: 'rnd', dept: wo.serves, at: s.clock.label, by: byId.get(wo.assignee).name, text: wo.resultText, ice: wo.ice, status: wo.serves === 'wall-street' ? 'testing' : 'new', live: wo.live === 'done', sources: wo.sources, tainted: wo.tainted || undefined });
       if (wo.experimentOf) {
         const idea = s.brain.notes.find((x) => x.id === wo.experimentOf);
         if (idea) { idea.status = wo.resultText.startsWith('Kept') ? 'adopted' : 'dropped'; idea.result = wo.resultText; }
@@ -389,7 +412,17 @@ export function createSim({ config, store, gateway, cyber, agents, desks, backup
     const day = s.clock.day;
     s.reports.push(buildRndReport({ s, agents, day }));
     if (isSunday(day)) s.reports.push(buildWeeklyTradingReview({ s, config, day, desks: desks() }));
-    s.reports.push(buildMayorBrief({ s, config, day, desks: desks() }));
+    const brief = buildMayorBrief({ s, config, day, desks: desks() });
+    s.reports.push(brief);
+    if (brains?.wants('mayor')) {
+      brief.live = 'thinking';
+      screen(s, 'mayor', 'Writing tonight\'s brief for Shaun (Claude)…');
+      const done = (fn) => store.update((st) => { const r = st.reports.find((x) => x.id === brief.id); if (r) fn(st, r); });
+      brains.mayorBrief(brief).then((r) => done((st, rep) => {
+        if (r.ok) { rep.narrative = r.text; rep.live = 'done'; rep.liveModel = r.model; rep.liveCostUsd = r.costUsd; screen(st, 'mayor', `Brief written ($${r.costUsd.toFixed(3)})`); }
+        else { rep.live = 'failed'; rep.liveError = r.reason; }
+      })).catch((e) => done((st, rep) => { rep.live = 'failed'; rep.liveError = String(e?.message || e).slice(0, 120); }));
+    }
     if (s.reports.length > 400) s.reports.splice(0, s.reports.length - 400);
   }
 

@@ -76,7 +76,7 @@ export const DEPARTMENTS = [
     ['Engineering R&D', 'New agent tools, frameworks and Claude features', 'dev', 'weekly'],
     ['Finance R&D', 'Tax rules, payout routes and cheaper ways to convert USD to rand', 'finance', 'weekly'],
     ['Security R&D', 'New attack patterns, prompt-injection tricks and fixes', 'cyber', 'weekly'],
-  ], ['web.search', 'web.read', 'youtube.search', 'social.search', 'brain.write', 'draft.create'], 'One researcher per department. Money-making departments and both desks are scanned daily; support departments weekly (Mondays), which halves the duplicate web reading. Sends the Mayor an R&D report every day, and every idea becomes an experiment a GM can run.'),
+  ], ['web.search', 'web.read', 'youtube.search', 'social.search', 'brain.write', 'draft.create', 'brain.think'], 'One researcher per department. Money-making departments and both desks are scanned daily; support departments weekly (Mondays), which halves the duplicate web reading. Sends the Mayor an R&D report every day, and every idea becomes an experiment a GM can run.'),
   D('cyber', 'Cybersecurity', 'Cyber HQ', ['Sentinel Prime', 'CISO'], [
     ['Key Custodian', 'Owns the vault: checks keys are present, scoped and never exposed'],
     ['Gateway Sentinel', 'Watches every tool call for denied tools, odd spend and bursts'],
@@ -138,7 +138,7 @@ export function buildOrg(config) {
   const agents = [];
   const add = (a) => { agents.push(a); return a; };
   const M = config.models;
-  add({ id: 'mayor', name: 'Mayor Jarvis', role: 'Mayor (head of the town)', dept: 'command', reportsTo: 'shaun', model: M.mayor || M.planner, manager: true, tools: ['brain.read', 'brain.write', 'draft.create'] });
+  add({ id: 'mayor', name: 'Mayor Jarvis', role: 'Mayor (head of the town)', dept: 'command', reportsTo: 'shaun', model: M.mayor || M.planner, manager: true, tools: ['brain.read', 'brain.write', 'draft.create', 'brain.think'] });
   // Town Hall staff: the Mayor no longer does everything alone
   for (const [role, job] of TOWN_HALL_STAFF) add({ id: `command-${slug(role)}`, name: role, role, job, dept: 'command', reportsTo: 'mayor', model: M.worker, tools: ['brain.read', 'brain.write', 'draft.create', 'ledger.read'] });
 

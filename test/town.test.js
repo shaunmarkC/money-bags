@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+process.env.MB_NO_LIVE = '1'; // never make real Claude calls from tests, even if a key is in the app folder
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

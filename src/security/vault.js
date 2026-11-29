@@ -8,7 +8,7 @@ import { registerSecretValue } from './redact.js';
 
 export const SERVICES = [
   { id: 'anthropic', label: 'Claude API (agents)', usedBy: ['all departments'] },
-  { id: 'broker', label: 'Broker / Topstep ProjectX API', usedBy: ['wall-street'] },
+  { id: 'broker', label: 'Broker API (FP Markets cTrader)', usedBy: ['wall-street'] },
   { id: 'meta_ads', label: 'Meta Ads', usedBy: ['ads'] },
   { id: 'tiktok_ads', label: 'TikTok Ads', usedBy: ['ads'] },
   { id: 'shopify', label: 'Shopify (client stores)', usedBy: ['ads', 'analytics'] },

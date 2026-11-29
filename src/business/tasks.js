@@ -184,7 +184,7 @@ export const pickTask = (rng, dept) => (Array.isArray(TASKS[dept]) && TASKS[dept
 const ICE = (rng) => n(rng, 3, 9) * n(rng, 3, 9) * n(rng, 4, 9);
 export function experimentTask(rng, idea) {
   return {
-    title: `Experiment: ${idea.text.split(';')[0].split(' (source')[0].slice(0, 70)}`, hours: 1.5, tools: ['brain.read', 'draft.create'],
+    title: `Experiment: ${idea.text.replace(/^IDEA:\s*/, '').split(' · ')[0].split(';')[0].split(' (source')[0].slice(0, 70)}`, hours: 1.5, tools: ['brain.read', 'draft.create'],
     steps: ['Reading the R&D note and its source', 'Setting up a small A/B test', 'Running it on a slice of today’s work', 'Logging the result for Analytics'],
     result: (r) => (r() < 0.4 ? `Kept: beat the control by ${n(r, 4, 22)}% (mock)` : `Dropped: no clear lift over the control (mock)`),
   };

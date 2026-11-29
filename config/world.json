@@ -1,5 +1,32 @@
 {
   "mode": "mock",
+  "live": {
+    "note": "Step 1 of going live: only the tools listed here run for real, and only once their key is in the vault. Everything else stays mock. Remove a tool from the list to switch it off.",
+    "tools": [
+      "brain.think"
+    ],
+    "dailyCapUsd": 1.5,
+    "monthlyCapUsd": 30,
+    "brains": {
+      "rnd": {
+        "on": true,
+        "model": "claude-sonnet-5-5",
+        "effort": "medium",
+        "webSearch": 3,
+        "maxTokens": 3000,
+        "perDay": 8,
+        "note": "R&D researchers search the web and file one real idea each. 8 a day, Forex & Gold first."
+      },
+      "mayor": {
+        "on": true,
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "maxTokens": 3000,
+        "perDay": 2,
+        "note": "The Mayor writes the evening brief for real."
+      }
+    }
+  },
   "timezone": "Africa/Johannesburg",
   "budget": {
     "monthlyTotalUsd": 300,

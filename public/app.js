@@ -268,7 +268,7 @@ async function renderHall() {
   const ws = S.buildings.find((b) => b.kind === 'wallstreet');
   $('#view').innerHTML = `${subnav('hall', hallView, HALL_NAV)}<div class="grid g2">
     <div class="card"><div class="row spread"><h2>Mayor's daily brief</h2>${brief ? `<button data-report="${brief.id}">Open full brief</button>` : ''}</div>
-      ${brief ? `<p class="small muted">${esc(brief.at)} · from Mayor Jarvis</p><p>${esc(brief.summary)}</p>` : '<p class="muted">The first brief arrives at 18:30 on Day 1. Department reports come in at 18:00.</p>'}
+      ${brief ? `<p class="small muted">${esc(brief.at)} · from Mayor Jarvis${brief.narrative ? ' · <span class="badge live">written by Claude</span>' : ''}</p>${brief.narrative ? `<div class="narrative">${esc(brief.narrative)}</div>` : brief.live === 'thinking' ? '<p class="small muted">The Mayor is writing tonight\'s brief with Claude…</p>' : ''}<p class="${brief.narrative ? 'small muted' : ''}">${esc(brief.summary)}</p>` : '<p class="muted">The first brief arrives at 18:30 on Day 1. Department reports come in at 18:00.</p>'}
       <h3>Urgent</h3>${urgentList()}
     </div>
     <div class="card"><div class="row spread"><h2>Kill switches</h2><span class="row small">Global ${switchButtons('global', 'global', S.switches.global, true)}</span></div>
@@ -310,7 +310,7 @@ async function renderReportDrawer(id) {
   if (r.error) return `<p>${esc(r.error)}</p>`;
   if (r.type === 'mayor') {
     const rows = (m) => Object.values(m).map((v) => `<tr><td>${esc(v.name)}</td><td>${money(v.revenue, 2)}</td><td>${money(v.cost, 2)}</td><td class="${cls(v.net)}">${money(v.net, 2)}</td></tr>`).join('');
-    return `<h2>${esc(r.title)}</h2><p class="small muted">${esc(r.at)} · Mayor Jarvis to Shaun ${r.mock ? '· <span class="badge mock">MOCK NUMBERS</span>' : ''}</p><p>${esc(r.summary)}</p>
+    return `<h2>${esc(r.title)}</h2><p class="small muted">${esc(r.at)} · Mayor Jarvis to Shaun ${r.mock ? '· <span class="badge mock">MOCK NUMBERS</span>' : ''}${r.narrative ? ` · <span class="badge live">written by Claude (${esc(r.liveModel || '')}, $${(r.liveCostUsd || 0).toFixed(3)})</span>` : ''}</p>${r.narrative ? `<div class="narrative">${esc(r.narrative)}</div>` : ''}<p>${esc(r.summary)}</p>
       <h3>Urgent</h3>${r.urgent.length ? `<ul class="urgent">${r.urgent.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>` : '<div class="ok">Nothing urgent.</div>'}
       <h3>Profit and loss today</h3><table><tr><th>Unit</th><th>In</th><th>Out</th><th>Net</th></tr>${rows(r.money)}</table>
       <h3>Month to date</h3><table><tr><th>Unit</th><th>In</th><th>Out</th><th>Net</th></tr>${rows(r.monthToDate)}</table>
@@ -329,6 +329,18 @@ async function renderReportDrawer(id) {
 
 // ---------------------------------------------------------------- Town Hall boards
 let B = null; // boards view
+/** Step 1 of going live: which agent jobs think with real Claude calls, and what they cost today. */
+function brainsCard(b) {
+  if (!b) return '';
+  const head = b.keyConnected
+    ? `<b class="ok">Claude key connected.</b> Real spend today <b>$${b.spentTodayUsd.toFixed(2)}</b> of the $${b.dailyCapUsd} daily cap.`
+    : '<b>Waiting for your Claude key.</b> Until then every agent stays scripted (mock) and nothing is spent.';
+  return `<div class="brains"><div class="row spread"><b>🧠 Real Claude brains (step 1)</b><span class="small muted">${b.listed ? 'switched on in config' : 'switched off in config'}</span></div>
+    <div class="small">${head}</div>
+    <table class="small"><tr><th>Job</th><th>Model</th><th>Today</th><th>Cost today</th><th>Status</th></tr>${b.jobs.map((j) => `<tr><td>${esc({ rnd: 'R&D research (web search)', mayor: "Mayor's evening brief" }[j.id] || j.id)}</td><td>${esc(j.model)}</td><td>${j.usedToday}/${j.perDay}${j.failedToday ? ` <span class="neg">(${j.failedToday} failed)</span>` : ''}</td><td>$${j.costTodayUsd.toFixed(3)}</td><td>${j.live ? '<span class="badge live">live</span>' : '<span class="badge mock">mock</span>'}</td></tr>`).join('')}</table>
+    <div class="small muted">Everything else (managers, workers, posting, ads, trading orders) stays mock until you say go.</div></div>`;
+}
+
 async function renderNextSteps() {
   B = await api('/api/boards');
   const RM = B.roadmap;
@@ -337,6 +349,7 @@ async function renderNextSteps() {
   $('#view').innerHTML = `${subnav('hall', hallView, HALL_NAV)}
     <div class="card"><div class="row spread"><h2>Next steps board</h2><span class="small muted">How close each part of the town is to running for real</span></div>
       <div class="bigbar"><i style="width:${RM.overall}%"></i><span>${RM.overall}% of the way to operational (parked desk not counted)</span></div>
+      ${brainsCard(B.brains)}
       <h3>Your to-do list <span class="pill">${todo.filter((x) => !x.parked).length}</span></h3>
       ${todo.filter((x) => !x.parked).map((x) => `<div class="todo"><b>⬜ ${esc(x.label)}</b> <span class="small muted">· ${esc(x.area)}</span>${x.how ? `<div class="small">${esc(x.how)}</div>` : ''}${x.why ? `<div class="small muted">${esc(x.why)}</div>` : ''}</div>`).join('')}
     </div>
